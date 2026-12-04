@@ -28,12 +28,7 @@ export class TargetsService {
       const { query, ...restQueryParams } = queryParams ?? {};
       const fiqlQuery = FilterFiql.parseFiltersToFeedItemQueryLanguage(filters || []);
 
-      let q = '';
-      if (query && query !== '') {
-        q = query;
-      } else {
-        q = fiqlQuery;
-      }
+      const q = [fiqlQuery, query].filter((part) => part && part !== '').join(';');
 
       const response = await axiosInstance.get<GetTargetsResponse>(`/targets`, {
         params: {

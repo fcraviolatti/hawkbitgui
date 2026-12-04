@@ -13,6 +13,8 @@ interface TargetsTableState {
   page: number;
   size: number;
   total: number;
+  searchQuery: string;
+  setSearchQuery: (searchQuery: string) => void;
   setPage: (page: number) => void;
   setTotal: (total: number) => void;
   setSelectedTarget: (target: Target) => void;
@@ -26,6 +28,11 @@ interface TargetsTableState {
   pollTargets: () => Promise<void>;
 }
 
+const buildSearchFiql = (searchQuery: string) => {
+  const term = searchQuery.trim().replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+  return term ? `(name=="*${term}*",controllerId=="*${term}*")` : undefined;
+};
+
 export const useTargetsTableStore = create<TargetsTableState>((set) => ({
   targets: [],
   filteredTargets: [],
@@ -35,6 +42,8 @@ export const useTargetsTableStore = create<TargetsTableState>((set) => ({
   page: 0,
   size: DEFAULT_PAGE_SIZE,
   total: 0,
+  searchQuery: '',
+  setSearchQuery: (searchQuery) => set({ searchQuery, page: 0 }),
   setPage: (page) => set({ page }),
   setTotal: (total: number) => set({ total }),
   setSelectedTarget: (target) => set({ selectedTarget: target }),
@@ -49,10 +58,10 @@ export const useTargetsTableStore = create<TargetsTableState>((set) => ({
     set({ isLoading: true });
     try {
       const filters = useTargetsFiltersStore.getState().filters;
-      const { page, size } = useTargetsTableStore.getState();
+      const { page, size, searchQuery } = useTargetsTableStore.getState();
       const { targets, totalTargets } = await TargetsService.fetchTargets({
         filters: Object.values(filters),
-        queryParams: { offset: page * size, limit: size, sort: 'name:ASC' },
+        queryParams: { offset: page * size, limit: size, sort: 'name:ASC', query: buildSearchFiql(searchQuery) },
       });
       set({ targets, filteredTargets: targets, total: totalTargets });
     } catch (error) {
@@ -65,10 +74,10 @@ export const useTargetsTableStore = create<TargetsTableState>((set) => ({
   pollTargets: async () => {
     try {
       const filters = useTargetsFiltersStore.getState().filters;
-      const { page, size } = useTargetsTableStore.getState();
+      const { page, size, searchQuery } = useTargetsTableStore.getState();
       const { targets, totalTargets } = await TargetsService.fetchTargets({
         filters: Object.values(filters),
-        queryParams: { offset: page * size, limit: size, sort: 'name:ASC' },
+        queryParams: { offset: page * size, limit: size, sort: 'name:ASC', query: buildSearchFiql(searchQuery) },
       });
       set({ targets, filteredTargets: targets, total: totalTargets });
     } catch (error) {

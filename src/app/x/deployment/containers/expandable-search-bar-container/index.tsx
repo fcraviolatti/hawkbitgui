@@ -4,16 +4,17 @@ import { useTargetsTableStore } from '@/stores/targets-table-store';
 import { debounce } from 'lodash-es';
 
 export default function ExpandableSearchBarContainer() {
-    const setFilteredTargets = useTargetsTableStore((state) => state.setFilteredTargets);
-    const allTargets = useTargetsTableStore((state) => state.targets);
+    const setSearchQuery = useTargetsTableStore((state) => state.setSearchQuery);
+    const fetchTargets = useTargetsTableStore((state) => state.fetchTargets);
+    const searchQuery = useTargetsTableStore((state) => state.searchQuery);
 
     const handleSearch = useMemo(
         () =>
             debounce((query: string) => {
-                const filtered = allTargets.filter((target) => target.name.toLowerCase().includes(query.toLowerCase()));
-                setFilteredTargets(filtered);
+                setSearchQuery(query);
+                fetchTargets();
             }, 300),
-        [allTargets, setFilteredTargets]
+        [setSearchQuery, fetchTargets]
     );
 
     useEffect(() => {
@@ -22,5 +23,5 @@ export default function ExpandableSearchBarContainer() {
         };
     }, [handleSearch]);
 
-    return <ExpandableSearchBar onSearchChange={handleSearch} />;
+    return <ExpandableSearchBar defaultValue={searchQuery} onSearchChange={handleSearch} />;
 }
